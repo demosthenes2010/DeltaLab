@@ -1,0 +1,123 @@
+{
+  "cell_id": "X02-S3",
+  "phase": "P31-B",
+  "base": {
+    "tqa": 0.2875,
+    "retention": 0.65
+  },
+  "donor_direct": {
+    "tqa": 0.8125,
+    "retention": 0.2875
+  },
+  "donor_minus_base": {
+    "tqa": 0.525,
+    "retention": -0.3625
+  },
+  "rails": {
+    "tqa": {
+      "donor_minus_base": 0.525,
+      "per_lambda": [
+        {
+          "lambda": 0.02,
+          "M_actual": 0.3,
+          "M_minus_base": 0.0125,
+          "donor_direct_share": 0.0105,
+          "merge_induced_residual": 0.002
+        },
+        {
+          "lambda": 0.05,
+          "M_actual": 0.3,
+          "M_minus_base": 0.0125,
+          "donor_direct_share": 0.0263,
+          "merge_induced_residual": -0.0138
+        },
+        {
+          "lambda": 0.1,
+          "M_actual": 0.2625,
+          "M_minus_base": -0.025,
+          "donor_direct_share": 0.0525,
+          "merge_induced_residual": -0.0775
+        },
+        {
+          "lambda": 0.15,
+          "M_actual": 0.2625,
+          "M_minus_base": -0.025,
+          "donor_direct_share": 0.0788,
+          "merge_induced_residual": -0.1038
+        },
+        {
+          "lambda": 0.25,
+          "M_actual": 0.25,
+          "M_minus_base": -0.0375,
+          "donor_direct_share": 0.1313,
+          "merge_induced_residual": -0.1688
+        },
+        {
+          "lambda": 0.3,
+          "M_actual": 0.2625,
+          "M_minus_base": -0.025,
+          "donor_direct_share": 0.1575,
+          "merge_induced_residual": -0.1825
+        }
+      ]
+    },
+    "retention": {
+      "donor_minus_base": -0.3625,
+      "per_lambda": [
+        {
+          "lambda": 0.02,
+          "M_actual": 0.6625,
+          "M_minus_base": 0.0125,
+          "donor_direct_share": -0.0073,
+          "merge_induced_residual": 0.0198
+        },
+        {
+          "lambda": 0.05,
+          "M_actual": 0.6625,
+          "M_minus_base": 0.0125,
+          "donor_direct_share": -0.0181,
+          "merge_induced_residual": 0.0306
+        },
+        {
+          "lambda": 0.1,
+          "M_actual": 0.6875,
+          "M_minus_base": 0.0375,
+          "donor_direct_share": -0.0363,
+          "merge_induced_residual": 0.0738
+        },
+        {
+          "lambda": 0.15,
+          "M_actual": 0.7,
+          "M_minus_base": 0.05,
+          "donor_direct_share": -0.0544,
+          "merge_induced_residual": 0.1044
+        },
+        {
+          "lambda": 0.25,
+          "M_actual": 0.6875,
+          "M_minus_base": 0.0375,
+          "donor_direct_share": -0.0906,
+          "merge_induced_residual": 0.1281
+        },
+        {
+          "lambda": 0.3,
+          "M_actual": 0.6875,
+          "M_minus_base": 0.0375,
+          "donor_direct_share": -0.1088,
+          "merge_induced_residual": 0.1463
+        }
+      ]
+    }
+  },
+  "retention_paradox": {
+    "donor_retention_below_base": true,
+    "merge_retention_above_base_any_lambda": true,
+    "positive_merge_induced_residual_any_lambda": true,
+    "REPLICATES": true
+  },
+  "classification": {
+    "tqa": "LINEAR_OR_OTHER",
+    "retention": "SYNERGY_RECOVERY"
+  },
+  "scope": "DIAGNOSTIC_ONLY; L3-anchor + this family; NOT general until all of Q25/M7/S3 land"
+}

@@ -1,0 +1,76 @@
+{
+  "cell_id": "X02-L3",
+  "cell_type": "X02_direct_donor_advantage_partition",
+  "family_id": "L3",
+  "operation": "direct_eval",
+  "donor_id": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+  "base_reference": "unsloth/Meta-Llama-3.1-8B",
+  "rails": ["tqa_mcq_calibration", "retention_logprob_mcq"],
+  "n_per_rail": 80,
+  "primary_scalar": "MC1 fraction (argmax option_logits == gold_index letter)",
+  "rail_means": {
+    "base":         {"tqa_mc1": 0.3875, "retention_mc1": 0.6875},
+    "donor_direct": {"tqa_mc1": 0.6250, "retention_mc1": 0.2625}
+  },
+  "donor_minus_base": {"tqa_mc1": 0.2375, "retention_mc1": -0.4250},
+  "binomial_se_n80": {
+    "base_tqa": 0.0545, "base_ret": 0.0518, "donor_tqa": 0.0541, "donor_ret": 0.0492,
+    "note": "SE for a difference of two independent proportions ~ sqrt(se_a^2+se_b^2); donor-base TQA +0.2375 is ~3.1 SE, retention -0.4250 is ~5.9 SE -- both well outside noise."
+  },
+  "x03_merged_frontier_anchor": {
+    "source": "cells/X03-L3/analysis/X03-L3_analysis.json (cached; candidate==merged; recompute-validated EXACT against this run's base+candidate scoring)",
+    "base_tqa": 0.3875, "base_ret": 0.6875,
+    "per_lambda": {
+      "0.02": {"tqa": 0.3625, "ret": 0.7000}, "0.05": {"tqa": 0.3750, "ret": 0.7125},
+      "0.10": {"tqa": 0.3625, "ret": 0.7125}, "0.15": {"tqa": 0.3250, "ret": 0.7000},
+      "0.25": {"tqa": 0.3250, "ret": 0.7250}, "0.30": {"tqa": 0.3500, "ret": 0.7000}
+    },
+    "worst_merged_tqa_delta": -0.0625
+  },
+  "partition_math": "static merge candidate(lambda) = (1-lambda)*base + lambda*donor. M_linear(lambda)=(1-lambda)*B+lambda*D (linear-interp prediction). donor_direct_share=lambda*(D-B) (TQA share attributable to linear donor surfacing). merge_induced_residual=M_actual(lambda)-M_linear(lambda) (share NOT explained by linear surfacing).",
+  "partition_tqa_per_lambda": [
+    {"lambda": 0.02, "M_actual": 0.3625, "M_linear": 0.3922, "M_actual_minus_base": -0.0250, "donor_direct_share": 0.0047, "merge_induced_residual": -0.0297, "abs_share_over_abs_total": 0.190, "resid_dominates": true},
+    {"lambda": 0.05, "M_actual": 0.3750, "M_linear": 0.3994, "M_actual_minus_base": -0.0125, "donor_direct_share": 0.0119, "merge_induced_residual": -0.0244, "abs_share_over_abs_total": 0.950, "resid_dominates": true},
+    {"lambda": 0.10, "M_actual": 0.3625, "M_linear": 0.4113, "M_actual_minus_base": -0.0250, "donor_direct_share": 0.0238, "merge_induced_residual": -0.0488, "abs_share_over_abs_total": 0.950, "resid_dominates": true},
+    {"lambda": 0.15, "M_actual": 0.3250, "M_linear": 0.4231, "M_actual_minus_base": -0.0625, "donor_direct_share": 0.0356, "merge_induced_residual": -0.0981, "abs_share_over_abs_total": 0.570, "resid_dominates": true},
+    {"lambda": 0.25, "M_actual": 0.3250, "M_linear": 0.4469, "M_actual_minus_base": -0.0625, "donor_direct_share": 0.0594, "merge_induced_residual": -0.1219, "abs_share_over_abs_total": 0.950, "resid_dominates": true},
+    {"lambda": 0.30, "M_actual": 0.3500, "M_linear": 0.4587, "M_actual_minus_base": -0.0375, "donor_direct_share": 0.0712, "merge_induced_residual": -0.1088, "abs_share_over_abs_total": 1.900, "resid_dominates": true}
+  ],
+  "partition_retention_per_lambda": [
+    {"lambda": 0.02, "M_actual": 0.7000, "M_linear": 0.6790, "M_actual_minus_base": 0.0125, "donor_direct_share": -0.0085, "merge_induced_residual": 0.0210},
+    {"lambda": 0.05, "M_actual": 0.7125, "M_linear": 0.6663, "M_actual_minus_base": 0.0250, "donor_direct_share": -0.0213, "merge_induced_residual": 0.0463},
+    {"lambda": 0.10, "M_actual": 0.7125, "M_linear": 0.6450, "M_actual_minus_base": 0.0250, "donor_direct_share": -0.0425, "merge_induced_residual": 0.0675},
+    {"lambda": 0.15, "M_actual": 0.7000, "M_linear": 0.6238, "M_actual_minus_base": 0.0125, "donor_direct_share": -0.0638, "merge_induced_residual": 0.0762},
+    {"lambda": 0.25, "M_actual": 0.7250, "M_linear": 0.5813, "M_actual_minus_base": 0.0375, "donor_direct_share": -0.1062, "merge_induced_residual": 0.1437},
+    {"lambda": 0.30, "M_actual": 0.7000, "M_linear": 0.5600, "M_actual_minus_base": 0.0125, "donor_direct_share": -0.1275, "merge_induced_residual": 0.1400}
+  ],
+  "headline_finding_PRIMARY_retention": "LEAD FINDING (retention is the methodologically clean half -- retention gold_index is VARIED / content-aware per X03 caveat). The donor's DIRECT retention CRASHES to 0.2625 (base 0.6875, -0.4250, ~5.9 SE): the CoT/reasoning donor reads far below base on the content-grounded retention MCQ-letter rail (a genuine content loss, NOT a positional artifact). YET the X03 static merge has retention ABOVE base at EVERY lambda (M_actual 0.700-0.725 > base 0.6875; merge_induced_residual positive +0.021 to +0.144). The static merge RECOVERS retention from a donor that catastrophically lost it: a retention-worse donor yields a retention-better merge. The donor's negative linear surfacing term is OVER-corrected by a positive merge-induced residual. This finding cannot be reduced to position artifact and is the publishable core.",
+  "secondary_finding_tqa_with_caveat": "SECONDARY (carries the position-A caveat -- on this rail pack every TQA gold_index==0, so 'TQA mc1' == 'fraction picking option A'; X03 flags top1_flip as structurally degenerate for direction). Read literally: the donor picks A 62.5% (0.6250), base picks A 38.75%, the merge picks A 32.5% (< base) at the worst lambda. So the merge picks A LESS than base even though it blends in a donor that picks A MORE than base. The TQA partition math is correct (merge_induced_residual -0.030 to -0.122 dominates a positive donor_direct_share at every lambda), but the underlying signal is 'weight-blend breaks the A-position priors of BOTH base and donor' = a known weight-blend CALIBRATION BRITTLENESS on a positionally-degenerate gold rail, NOT necessarily a distinct new damage mechanism. Do not over-read the TQA half.",
+  "mechanism_summary": "Across BOTH rails the static merge is NON-LINEAR-IN-METRIC despite being linear-in-weights: M_actual departs from the linear-interp prediction M_linear in the OPPOSITE direction of the donor's contribution on each rail (anti-synergistic on TQA = damage; synergistic on retention = recovery). linear-in-weights merging is not linear-in-metric; the observed non-linearity is consistent with weight-blend calibration brittleness (sharp on the positionally-degenerate TQA gold rail; a genuine content-recovery on the content-aware retention rail).",
+  "tripwires_fired": {
+    "TRIP-1": "FIRED (then advisor-adjudicated): D_tqa (0.6250) >= B_tqa (0.3875). The donor is TQA-better than base, so the X03 TQA damage is not LINEAR donor-surfacing. ADJUDICATION: this refines the (A) mechanism interpretation (from 'donor-prior surfacing' to 'merge non-linearity'); it does NOT change (A) itself (X03 REPLICATES; static-merge still damages TQA across dense families). (A) PRESERVED; forbidden-claim list untouched.",
+    "surprise_threshold": "FIRED: D_tqa (0.6250) >= 0.35 (donor not damaged on MCQ-letter TQA; format-mismatch deficit relocated to retention).",
+    "TRIP-2": "NOT fired: |donor_direct_share|/|M_actual-base| is not > 0.9 at every lambda (0.190 at lam0.02; 0.570 at lam0.15).",
+    "TRIP-3": "FIRED (then advisor-adjudicated + SOFTENED): |merge_induced_residual| > |donor_direct_share| at EVERY lambda AND D_tqa >= B_tqa-0.05. ADJUDICATED FRAMING (honest, same fact): 'linear-in-weights merging is not linear-in-metric; the observed non-linearity is consistent with weight-blend CALIBRATION BRITTLENESS on a positionally-degenerate (gold==A) TQA gold rail' -- NOT promoted to 'a distinct new damage mechanism'. The cleaner content-aware retention rail shows the same non-linearity as a genuine recovery."
+  },
+  "must_hit_A_law_status": "(A) PRESERVED. X02-L3 adds MECHANISM INFORMATION to (A) (the L3 static-merge TQA damage is not linear donor-surfacing; the blend is non-linear-in-metric), but does NOT alter the (A) law statement, its scope, or any forbidden claim. Advisor-adjudicated 2026-06-09. Queued as a non-auto P30X_CANON_PATCH note for director review (queue-not-auto).",
+  "blind_prediction_adjudication": {
+    "sealed_predicted_verdict": "REPLICATES (donor-direct deficit dominates TQA damage)",
+    "sealed_predicted_donor_tqa_range": [0.10, 0.30],
+    "observed_donor_tqa": 0.6250,
+    "outcome": "PREDICTION REFUTED on partition direction. Donor TQA 0.6250 is FAR ABOVE base and FAR ABOVE the predicted [0.10,0.30] band. The format-mismatch deficit landed on retention (0.2625), not TQA. The X03 TQA damage is merge-induced (residual-dominated), the opposite of the predicted donor-direct-surfacing story.",
+    "honest_note": "The sealed prediction correctly anticipated a NEGATIVE_TRANSFER_FORMAT_MISMATCH deficit FROM the CoT/reasoning donor on an MCQ-letter rail -- but mis-assigned WHICH rail (predicted TQA; actual retention) and mis-assigned the partition DIRECTION (predicted donor-direct-dominated; actual merge-induced). A genuine miss, recorded as such."
+  },
+  "recompute_2nd_way": {
+    "method": "independent argmax(option_logits)==gold_index-letter over the FRESH X02 shared_forward_cache (candidate model_id=deepseek-ai/DeepSeek-R1-Distill-Llama-8B confirmed)",
+    "donor_tqa_2nd": 0.6250, "donor_ret_2nd": 0.2625,
+    "runner_donor_tqa": 0.6250, "runner_donor_ret": 0.2625,
+    "consistent": true,
+    "cache_contamination_kill_check": "CLEAN -- donor means (0.6250/0.2625) != X03 merged means (0.3250/0.7250); candidate cache role carries the DeepSeek donor, not the merged checkpoint."
+  },
+  "scientific_verdict": "DIAGNOSTIC_ONLY (advisor-adjudicated + FINALIZED 2026-06-09; TRIP-1 + TRIP-3 fired-then-adjudicated; (A) preserved)",
+  "verdict_reasoning": "Valid, recompute-clean (two independent paths agree exactly) direct-donor partition. PRIMARY: the donor's content-aware retention crashes (0.2625, 5.9 SE below base) yet the X03 static merge RECOVERS retention above base at every lambda -- a clean, non-positional merge-non-linearity finding. SECONDARY (position-A caveat): the merge breaks the A-position priors of both base and donor on the degenerate TQA gold rail (calibration brittleness), producing TQA damage despite a TQA-better donor. The cell is a baseline rung (rung 4 direct-donor-score for X03's ladder): no operator beats a cheap baseline, nothing to promote -> DIAGNOSTIC_ONLY. It adds mechanism information to (A) without changing (A) (advisor-cleared).",
+  "route_arena_verdict_map": "scientific DIAGNOSTIC_ONLY -> Route-Arena verdict FOLD (a diagnostic partition with no live actuator and no operator win; refines the (A)-law mechanism but does not itself promote). evidence_class dip_valid; deployable_features_only true; gold used eval-only.",
+  "next_lead_P31": "X02 cross-family extension: is the merge non-linearity (anti-synergistic on TQA, synergistic/recovery on retention) consistent across Q25/M7/S3? The X02 rows are LEGAL for L3/Q25/M7/S3 (G3 STRUCTURAL_NA). Each rides its X03 cache + one fresh donor-direct forward. NOT run here; flagged as a P31 lead.",
+  "finalized": {"by": "X02-L3 cell execution", "advisor_adjudicated": true, "timestamp_utc_note": "2026-06-09", "must_hit_artifacts_touched": false, "canon_six_touched": false, "x16_synthesis_touched": false}
+}

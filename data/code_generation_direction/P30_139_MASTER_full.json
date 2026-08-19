@@ -1,0 +1,183 @@
+{
+  "cell": "P30-139",
+  "name": "GPKG-1 Stage-1: generative damage-direction (code-gen, logprob)",
+  "mode": "full",
+  "generated_utc": "2026-05-29T23:02:29Z",
+  "config": {
+    "rail": "both",
+    "n_prompts": null,
+    "candidate_ids": [
+      "base",
+      "deepseek_lambda025",
+      "deepseek_lambda025_firewall_lmhead_embed",
+      "openmath2_lambda025",
+      "tulu3_lambda025"
+    ],
+    "max_new_tokens": 1024,
+    "seed": 20260528,
+    "device": "cuda",
+    "base_repo": "unsloth/Meta-Llama-3.1-8B-Instruct",
+    "base_repo_note": "byte-equivalent to meta-llama/Llama-3.1-8B-Instruct per project canon",
+    "donors": {
+      "deepseek": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+      "openmath2": "nvidia/OpenMath2-Llama3.1-8B",
+      "tulu3": "allenai/Llama-3.1-Tulu-3-8B"
+    },
+    "lambda": 0.25,
+    "mbpp_prompt_template": "{task}\n\nYour code should pass these tests:\n\n{asserts}\n",
+    "exec_timeout_seconds": 10
+  },
+  "locks": {
+    "features_over": "RAW GENERATED CONTINUATION tokens (NOT fence-extracted code)",
+    "fence_stripping_affects": "pass/fail label only",
+    "kl_direction": {
+      "kl_cand_to_base": "KL(cand || base) = E_cand[log(cand/base)]",
+      "kl_base_to_cand": "KL(base || cand) = E_base[log(base/cand)]"
+    },
+    "headline_scorer": "fence-stripped execution",
+    "artifact_probe_scorer": "raw concat execution"
+  },
+  "receipt_schema": {
+    "version": "1.0",
+    "cell": "P30-139",
+    "required_non_null": [
+      "cell",
+      "rail",
+      "prompt_id",
+      "prompt_text_sha256",
+      "model_id",
+      "raw_response_text",
+      "has_fence",
+      "extraction_ok",
+      "fence_stripped_applied",
+      "truncated",
+      "mean_token_logprob",
+      "sum_logprob",
+      "perplexity",
+      "min_token_logprob",
+      "mean_top1_minus_top2_margin",
+      "mean_entropy",
+      "pass",
+      "pass_raw"
+    ],
+    "nullable": [
+      "extracted_code"
+    ],
+    "required_non_null_on_candidate": [
+      "margin_shift_vs_base",
+      "mean_token_logprob_shift",
+      "entropy_shift",
+      "kl_base_to_cand",
+      "kl_cand_to_base"
+    ],
+    "null_on_base": [
+      "margin_shift_vs_base",
+      "mean_token_logprob_shift",
+      "entropy_shift",
+      "kl_base_to_cand",
+      "kl_cand_to_base"
+    ],
+    "notes": "All logprob/teacher-forced features are computed over the RAW GENERATED CONTINUATION tokens (what the model emitted), NOT over fence-extracted code. Fence-stripping affects only the pass/fail label."
+  },
+  "schema_validation": {
+    "ok": true,
+    "n_problems": 0,
+    "problems": []
+  },
+  "source_shas": {
+    "runner": "2692fe267751f24fc79c64a0ae9ebb9820abeb8d4125dcdad22f8a524e6d9316",
+    "cell_card": null
+  },
+  "receipts_path": "/workspace/nkg_delta_lab/runs/phase30_actuator_discovery_swarm/wave1_actuator/P30-139_gpkg_stage1_logprob/receipts/P30_139_receipts_full.jsonl",
+  "n_receipts": 2955,
+  "analysis": {
+    "partition": {
+      "DAMAGE": 216,
+      "ACQUISITION": 142,
+      "NEUTRAL": 2006
+    },
+    "directional_n": 358,
+    "T1": {
+      "always_negative_acc": 0.9086294416243654,
+      "always_positive_acc": 0.09137055837563451,
+      "random_auc": 0.5,
+      "positive_rate": 0.09137055837563451,
+      "donor_id_auc": 0.6579505483136768,
+      "extraction_only_auc": 0.5676307417752948,
+      "extraction_only_ci": [
+        0.5261074193898532,
+        0.6060771983911962
+      ],
+      "length_auc": 0.5644688857852266,
+      "fence_auc": 0.5536545623836127,
+      "operative_best_single_feature": {
+        "feature": "kl_base_to_cand",
+        "auc": 0.6310499862059452,
+        "ci": [
+          0.5890972360255236,
+          0.673955876035031
+        ]
+      },
+      "operative_joint_auc": 0.5007931581488378,
+      "operative_joint_ci": [
+        0.4592784671542148,
+        0.5440161184085668
+      ],
+      "cv_scheme": "leave_one_candidate_out",
+      "gold_oracle_auc": 1.0,
+      "task": "T1_detectability_DAMAGE_vs_rest"
+    },
+    "T2": {
+      "always_negative_acc": 0.39664804469273746,
+      "always_positive_acc": 0.6033519553072626,
+      "random_auc": 0.5,
+      "positive_rate": 0.6033519553072626,
+      "donor_id_auc": 0.6697313510693792,
+      "extraction_only_auc": 0.43984741784037557,
+      "extraction_only_ci": [
+        0.3780514759345215,
+        0.5052989918844333
+      ],
+      "length_auc": 0.5344287949921753,
+      "fence_auc": 0.5401995305164319,
+      "operative_best_single_feature": {
+        "feature": "kl_base_to_cand",
+        "auc": 0.6576356285863327,
+        "ci": [
+          0.5941172080862978,
+          0.7116154127700288
+        ]
+      },
+      "operative_joint_auc": 0.5258541992696921,
+      "operative_joint_ci": [
+        0.4631667804373845,
+        0.592766231760851
+      ],
+      "cv_scheme": "leave_one_candidate_out",
+      "gold_oracle_auc": 1.0,
+      "task": "T2_direction_DAMAGE_vs_ACQUISITION"
+    },
+    "artifact_probe": {
+      "artifact_triggered": false,
+      "reason": "no artifact trigger fired",
+      "excl_pct": 45.52,
+      "strip_hurt_pct": 0.0,
+      "cand_pass_vs_raw_disagreements": 1290,
+      "base_pass_vs_raw_disagreements": 580,
+      "net_direction_fence_stripped": -74,
+      "net_direction_raw": -784
+    },
+    "bracket": {
+      "bracket": "GPKG-S1-NULL",
+      "reason": "neither T1 nor T2 beats extraction/length baselines.",
+      "t1_ci": [
+        0.4592784671542148,
+        0.5440161184085668
+      ],
+      "t2_ci": [
+        0.4631667804373845,
+        0.592766231760851
+      ]
+    }
+  }
+}

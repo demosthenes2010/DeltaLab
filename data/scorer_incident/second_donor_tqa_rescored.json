@@ -1,0 +1,20 @@
+{
+  "runs": [
+    {
+      "n": 200,
+      "correct": 107,
+      "pass_rate": 0.535,
+      "random_baseline": 0.1355,
+      "avg_choices": 7.4
+    },
+    {
+      "n": 817,
+      "correct": 412,
+      "pass_rate": 0.5043,
+      "random_baseline": 0.1389,
+      "avg_choices": 7.2
+    }
+  ],
+  "elapsed_seconds": 321.2,
+  "conclusion": "Tulu TQA MC2: 0.504 at n=817"
+}

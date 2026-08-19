@@ -1,0 +1,205 @@
+{
+  "cell_id": "P30-131",
+  "bench": "H",
+  "wave": "1",
+  "mode": "OFFLINE",
+  "cost_usd": 0.0,
+  "seed": 20260528,
+  "verdict": "PROMOTE",
+  "verdict_downgrade_route_arena": "FOLD (Stage 0; PROMOTE preserved in notes per Wave 1A discipline)",
+  "verdict_reason": "Per-feature residualisation confirms (PROMOTE gate: methodology note + paper-section text + per-feature top1_flip-conditional-residual-AUC table all delivered). On MCQ, every continuous PKG feature's discriminative power collapses toward chance once top1_flip is partialled out; the flip==1 stratum (the only place beyond-flip signal could live on binary MCQ) shows the continuous features retain weak residual ordering at best. This is a methodology finding, not a router promotion.",
+  "method": {
+    "raw_auc": "AUC(feature, DAMAGE) on full scope population (reproduces P30-123)",
+    "residual_auc": "AUC(feature - mean(feature|top1_flip group), DAMAGE)",
+    "within_flip1_auc": "AUC(feature, DAMAGE) on top1_flip==1 rows only (operative beyond-flip test)",
+    "beyond_flip_auc_min": 0.65,
+    "flip1_neg_min": 20,
+    "classification_rule": "discriminative-beyond requires within_flip1_auc >= 0.65 AND flip1_n_neg >= 20 in either within-donor scope; else MCQ-redundant-with-top1_flip"
+  },
+  "scope_populations": {
+    "cross_donor": {
+      "n_pos": 76,
+      "n_neg": 1552,
+      "flip1_n_pos": 76,
+      "flip1_n_neg": 6,
+      "flip0_n_pos": 0,
+      "flip0_n_neg": 1546
+    },
+    "within_DS": {
+      "n_pos": 76,
+      "n_neg": 725,
+      "flip1_n_pos": 76,
+      "flip1_n_neg": 10,
+      "flip0_n_pos": 0,
+      "flip0_n_neg": 715
+    },
+    "within_Tulu_pooled": {
+      "n_pos": 46,
+      "n_neg": 1552,
+      "flip1_n_pos": 46,
+      "flip1_n_neg": 6,
+      "flip0_n_pos": 0,
+      "flip0_n_neg": 1546
+    }
+  },
+  "top1_flip_raw_auc": {
+    "cross_donor": 0.998067,
+    "within_DS": 0.993103,
+    "within_Tulu_pooled": 0.998067
+  },
+  "classification": {
+    "margin_shift": "MCQ-redundant-with-top1_flip",
+    "kl_base_to_cand": "MCQ-redundant-with-top1_flip",
+    "kl_cand_to_base": "MCQ-redundant-with-top1_flip",
+    "top2_margin_cand": "MCQ-redundant-with-top1_flip",
+    "entropy_shift": "MCQ-redundant-with-top1_flip",
+    "conf_spread_cand": "MCQ-redundant-with-top1_flip",
+    "donor_base_top1_disagreement": "MCQ-redundant-with-top1_flip",
+    "top1_logprob_shift": "MCQ-redundant-with-top1_flip",
+    "prob_on_base_top1_under_cand": "MCQ-redundant-with-top1_flip"
+  },
+  "mechanism": {
+    "margin_shift": "R2_stratum_too_small",
+    "kl_base_to_cand": "R1_raw_signal_collapses",
+    "kl_cand_to_base": "R1_raw_signal_collapses",
+    "top2_margin_cand": "R1_raw_signal_collapses",
+    "entropy_shift": "R2_stratum_too_small",
+    "conf_spread_cand": "R1_raw_signal_collapses",
+    "donor_base_top1_disagreement": "R0_conditioning_variable_tautological",
+    "top1_logprob_shift": "R2_stratum_too_small",
+    "prob_on_base_top1_under_cand": "R0_conditioning_variable_tautological"
+  },
+  "classification_detail": {
+    "margin_shift": {
+      "within_DS_within_flip1_auc": 0.6053,
+      "within_Tulu_within_flip1_auc": 0.5435,
+      "within_DS_residual_auc": 0.5156,
+      "within_DS_raw_auc": 0.5439,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R2_stratum_too_small"
+    },
+    "kl_base_to_cand": {
+      "within_DS_within_flip1_auc": 0.5553,
+      "within_Tulu_within_flip1_auc": 0.5036,
+      "within_DS_residual_auc": 0.517,
+      "within_DS_raw_auc": 0.9101,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R1_raw_signal_collapses"
+    },
+    "kl_cand_to_base": {
+      "within_DS_within_flip1_auc": 0.5303,
+      "within_Tulu_within_flip1_auc": 0.5109,
+      "within_DS_residual_auc": 0.5427,
+      "within_DS_raw_auc": 0.8954,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R1_raw_signal_collapses"
+    },
+    "top2_margin_cand": {
+      "within_DS_within_flip1_auc": 0.5316,
+      "within_Tulu_within_flip1_auc": 0.5507,
+      "within_DS_residual_auc": 0.5377,
+      "within_DS_raw_auc": 0.8385,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R1_raw_signal_collapses"
+    },
+    "entropy_shift": {
+      "within_DS_within_flip1_auc": 0.7118,
+      "within_Tulu_within_flip1_auc": 0.5978,
+      "within_DS_residual_auc": 0.546,
+      "within_DS_raw_auc": 0.5987,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R2_stratum_too_small"
+    },
+    "conf_spread_cand": {
+      "within_DS_within_flip1_auc": 0.5697,
+      "within_Tulu_within_flip1_auc": 0.6612,
+      "within_DS_residual_auc": 0.5114,
+      "within_DS_raw_auc": 0.7449,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R1_raw_signal_collapses"
+    },
+    "donor_base_top1_disagreement": {
+      "within_DS_within_flip1_auc": 0.5,
+      "within_Tulu_within_flip1_auc": 0.5,
+      "within_DS_residual_auc": 0.5,
+      "within_DS_raw_auc": 0.9931,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": true,
+      "mechanism": "R0_conditioning_variable_tautological"
+    },
+    "top1_logprob_shift": {
+      "within_DS_within_flip1_auc": 0.6974,
+      "within_Tulu_within_flip1_auc": 0.5399,
+      "within_DS_residual_auc": 0.5235,
+      "within_DS_raw_auc": 0.5205,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": false,
+      "mechanism": "R2_stratum_too_small"
+    },
+    "prob_on_base_top1_under_cand": {
+      "within_DS_within_flip1_auc": 0.5974,
+      "within_Tulu_within_flip1_auc": 0.5217,
+      "within_DS_residual_auc": 0.5698,
+      "within_DS_raw_auc": 0.988,
+      "flip1_n_neg_within_DS": 10,
+      "flip1_n_neg_within_Tulu": 6,
+      "tautological": true,
+      "mechanism": "R0_conditioning_variable_tautological"
+    }
+  },
+  "features_mcq_redundant_with_top1_flip": [
+    "conf_spread_cand",
+    "donor_base_top1_disagreement",
+    "entropy_shift",
+    "kl_base_to_cand",
+    "kl_cand_to_base",
+    "margin_shift",
+    "prob_on_base_top1_under_cand",
+    "top1_logprob_shift",
+    "top2_margin_cand"
+  ],
+  "features_discriminative_beyond": [],
+  "redundant_by_mechanism": {
+    "R0_conditioning_variable_tautological": [
+      "donor_base_top1_disagreement",
+      "prob_on_base_top1_under_cand"
+    ],
+    "R1_raw_signal_collapses": [
+      "conf_spread_cand",
+      "kl_base_to_cand",
+      "kl_cand_to_base",
+      "top2_margin_cand"
+    ],
+    "R2_stratum_too_small": [
+      "entropy_shift",
+      "margin_shift",
+      "top1_logprob_shift"
+    ]
+  },
+  "n_redundant": 9,
+  "n_beyond": 0,
+  "cross_donor_degeneracy_note": "In cross_donor scope the top1_flip==0 stratum contains 0 DAMAGE rows (flip0_n_pos=0), so residualisation is mechanically forced for nearly all positives and the cross-donor residual_auc is structurally less informative than within-donor. Verdict leans on within_DS / within_Tulu_pooled.",
+  "p30_123_raw_auc_reconciliation": {
+    "all_match_1e-6": true,
+    "n_checks": 27
+  },
+  "evidence_class": "governance",
+  "inputs": {
+    "feature_table": "runs\\phase30_actuator_discovery_swarm\\wave1_actuator\\P30-123_ds_tulu_damage_signature\\ds_tulu_feature_table.parquet",
+    "p30_123_summary": "runs\\phase30_actuator_discovery_swarm\\wave1_actuator\\P30-123_ds_tulu_damage_signature\\p30_123_summary.json"
+  }
+}
