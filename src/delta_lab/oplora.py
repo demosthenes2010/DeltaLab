@@ -32,18 +32,20 @@ rho_k diagnostic
 
 ::
 
-    rho_k(W, DeltaW) = ||U_k^T @ DeltaW @ V_k||_F  /  ||DeltaW||_F
+    rho_k(W, DeltaW) = ||DeltaW - P_L @ DeltaW @ P_R||_F  /  ||DeltaW||_F
 
-The numerator is the Frobenius mass of ``DeltaW`` projected ONTO the
-top-``k`` subspace; the denominator is total mass. Bounded in [0, 1].
+The numerator is the Frobenius mass the OPLoRA projection removes: the
+top-``k`` block and both cross blocks. v2.0.0 counted only the top-``k``
+block, ``||U_k^T DeltaW V_k||_F``. Bounded in [0, 1].
 ``rho_k = 0`` means ``DeltaW`` is fully in the orthogonal complement
-(OPLoRA-style); ``rho_k = 1`` means ``DeltaW`` is fully inside the
-top-``k`` subspace (maximum interference).
+(OPLoRA-style); ``rho_k = 1`` means the projection removes all of
+``DeltaW`` (maximum interference).
 
 Numerical notes
 ---------------
 
-All SVD work is done in float64 by default. The project's production
+``compute_orthogonal_projectors`` and ``compute_rho_k`` default to float64;
+``OPLoRAConfig`` defaults to float32 and the factorized path. The project's production
 weights are BF16; the SVD precision floor of BF16 (~3e-3 relative) is
 not adequate for stable orthogonal projectors, so ``compute_orthogonal_projectors``
 upcasts to float64, computes the projectors, and the caller is free to
@@ -56,7 +58,7 @@ No model loads occur in this module. Everything operates on raw
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from typing import Dict, Optional, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 
 import math
 
@@ -89,9 +91,9 @@ class OPLoRAConfig:
         only those that also appear in the LoRA delta state dict get
         projected (others pass through unchanged).
     svd_dtype:
-        Precision used for the SVD computation. Defaults to float64 for
-        numerical stability of the projector idempotence invariants;
-        callers materialise back to whatever dtype the deltas live in.
+        Precision used for the SVD computation. Defaults to float32 (float64
+        in v2.0.0); pass float64 for the tightest projector invariants.
+        Callers materialise back to whatever dtype the deltas live in.
     """
 
     rank_k: int = 8
@@ -100,7 +102,7 @@ class OPLoRAConfig:
         "gate_proj", "up_proj", "down_proj",
     )
     apply_to_all_matched: bool = False
-    svd_dtype: torch.dtype = torch.float64
+    svd_dtype: torch.dtype = torch.float32
 
     def to_dict(self) -> Dict[str, object]:
         """JSON-serialisable representation (omits ``svd_dtype``)."""
@@ -185,6 +187,69 @@ def _top_k_singular_share(s: torch.Tensor, rank_k_used: int) -> float:
         return 0.0
     head = s_sq[:rank_k_used].sum().item()
     return float(head / total)
+
+
+def compute_orthogonal_basis(
+    base_weight: torch.Tensor,
+    rank_k: int,
+    *,
+    svd_dtype: torch.dtype = torch.float32,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Compute top-``k`` left/right singular bases ``(U_k, V_k, S)`` without
+    materializing dense ``(m, m)`` / ``(n, n)`` projectors.
+
+    Uses ``torch.svd_lowrank`` for large matrices when ``rank_k`` is small
+    relative to ``min(m, n)``, and exact economy SVD otherwise.
+    """
+    if base_weight.dim() != 2:
+        raise ValueError(
+            f"compute_orthogonal_basis expects a 2-D base_weight; "
+            f"got shape {tuple(base_weight.shape)}"
+        )
+    m, n = base_weight.shape
+    rank_k_used = _resolve_rank_k(rank_k, m, n)
+    W = base_weight.detach().to(svd_dtype)
+
+    if rank_k_used == 0:
+        empty_u = torch.zeros((m, 0), dtype=svd_dtype, device=W.device)
+        empty_v = torch.zeros((n, 0), dtype=svd_dtype, device=W.device)
+        empty_s = torch.zeros((0,), dtype=svd_dtype, device=W.device)
+        return empty_u, empty_v, empty_s
+
+    min_dim = min(m, n)
+    if min_dim >= 256 and rank_k_used <= min_dim // 4:
+        q = min(min_dim, rank_k_used + max(8, rank_k_used))
+        U, S, V = torch.svd_lowrank(W, q=q, niter=4)
+        U_k = U[:, :rank_k_used]
+        V_k = V[:, :rank_k_used]
+        return U_k, V_k, S
+
+    U, S, Vh = torch.linalg.svd(W, full_matrices=False)
+    U_k = U[:, :rank_k_used]
+    V_k = Vh[:rank_k_used, :].transpose(-1, -2)
+    return U_k, V_k, S
+
+
+def project_lora_update_factorized(
+    delta_W: torch.Tensor,
+    U_k: torch.Tensor,
+    V_k: torch.Tensor,
+) -> torch.Tensor:
+    """Apply ``(I - U_k U_k^T) @ DeltaW @ (I - V_k V_k^T)`` in O(m*n*k) without
+    allocating dense ``(m, m)`` or ``(n, n)`` projector matrices.
+    """
+    if delta_W.dim() != 2:
+        raise ValueError(
+            f"project_lora_update_factorized expects a 2-D delta_W; got shape "
+            f"{tuple(delta_W.shape)}"
+        )
+    if U_k.numel() == 0 or V_k.numel() == 0:
+        return delta_W.clone()
+    work_dtype = U_k.dtype
+    D = delta_W.to(work_dtype)
+    D_left = D - U_k @ (U_k.transpose(-1, -2) @ D)
+    out = D_left - (D_left @ V_k) @ V_k.transpose(-1, -2)
+    return out.to(delta_W.dtype)
 
 
 def compute_orthogonal_projectors(
@@ -310,8 +375,8 @@ def compute_rho_k(
 ) -> float:
     """Compute the ``rho_k`` interference fraction for ``DeltaW`` w.r.t. ``W``.
 
-    ``rho_k = ||U_k^T DeltaW V_k||_F / ||DeltaW||_F``, where ``U_k, V_k``
-    are the top-``k`` singular vectors of ``W``. Higher values mean
+    ``rho_k = ||DeltaW - P_L DeltaW P_R||_F / ||DeltaW||_F``, where
+    ``P_L = I - U_k U_k^T``, ``P_R = I - V_k V_k^T`` and ``U_k, V_k`` are the top-``k`` singular vectors of ``W``. Higher values mean
     ``DeltaW`` overlaps more with the dominant directions of the frozen
     base weight, which the OPLoRA paper correlates with forgetting.
 
@@ -322,15 +387,8 @@ def compute_rho_k(
 
     Notes
     -----
-    Bounded by Cauchy-Schwarz / sub-multiplicativity: since both
-    ``I - U_k U_k^T`` and ``U_k U_k^T`` are orthogonal projectors that
-    sum to the identity (in the column-space sense),
-
-    ::
-
-        ||DeltaW||_F^2 = ||U_k U_k^T DeltaW V_k V_k^T||_F^2
-                       + (orthogonal residuals)
-                       >= ||U_k^T DeltaW V_k||_F^2
+    ``DeltaW -> P_L DeltaW P_R`` is an orthogonal projection under the
+    Frobenius inner product, so the removed part is no larger than ``DeltaW``,
 
     so ``rho_k in [0, 1]``.
     """
@@ -365,14 +423,15 @@ def compute_rho_k(
         # No top-k subspace to project onto.
         return 0.0
 
-    # Economy SVD: U:(m,r), Vh:(r,n).
-    U, _S, Vh = torch.linalg.svd(W, full_matrices=False)
-    U_k = U[:, :rank_k_used]                    # (m, k)
-    V_k = Vh[:rank_k_used, :].transpose(-1, -2)  # (n, k)
+    # Compute top-k singular basis without materializing dense (m,m)/(n,n) projectors.
+    U_k, V_k, _S = compute_orthogonal_basis(W, rank_k_used, svd_dtype=svd_dtype)
 
-    # ||U_k^T DeltaW V_k||_F
-    M = (U_k.transpose(-1, -2) @ D) @ V_k       # (k, k)
-    numer = math.sqrt(M.pow(2).sum().item())
+    # Full interference norm removed by OPLoRA projection P_L D P_R:
+    # captures U_k V_k, U_k V_perp, and U_perp V_k components together.
+    D_left = D - U_k @ (U_k.transpose(-1, -2) @ D)
+    D_proj = D_left - (D_left @ V_k) @ V_k.transpose(-1, -2)
+    D_removed = D - D_proj
+    numer = math.sqrt(max(0.0, D_removed.pow(2).sum().item()))
 
     if denom <= 0.0:
         return 0.0
@@ -512,28 +571,20 @@ def apply_oplora_to_state_dict(
         m, n = base.shape
         rank_k_used = _resolve_rank_k(rank_k, m, n)
 
-        # Compute SVD once (we want both projectors AND the singular-share
-        # share for stats; doing one SVD avoids double work).
-        W = base.detach().to(svd_dtype)
-        if rank_k_used == 0:
-            # Identity projection -> stats reflect the no-op.
-            P_L = torch.eye(m, dtype=svd_dtype, device=W.device)
-            P_R = torch.eye(n, dtype=svd_dtype, device=W.device)
-            top_share = 0.0
-        else:
-            U, S, Vh = torch.linalg.svd(W, full_matrices=False)
-            U_k = U[:, :rank_k_used]
-            V_k = Vh[:rank_k_used, :].transpose(-1, -2)
-            eye_m = torch.eye(m, dtype=svd_dtype, device=W.device)
-            eye_n = torch.eye(n, dtype=svd_dtype, device=W.device)
-            P_L = eye_m - (U_k @ U_k.transpose(-1, -2))
-            P_R = eye_n - (V_k @ V_k.transpose(-1, -2))
-            top_share = _top_k_singular_share(S, rank_k_used)
-
+        # Factorized OPLoRA projection: never allocates dense (m,m)/(n,n) projectors.
         pre_norm = float(
             delta.detach().to(torch.float64).pow(2).sum().sqrt().item()
         )
-        proj = project_lora_update(delta, P_L, P_R)
+        if rank_k_used == 0:
+            proj = delta.clone()
+            top_share = 0.0
+        else:
+            U_k, V_k, S = compute_orthogonal_basis(base, rank_k_used, svd_dtype=svd_dtype)
+            proj = project_lora_update_factorized(delta, U_k, V_k)
+            # Total squared Frobenius mass of W for exact singular share even under lowrank SVD.
+            w_frob_sq = float(base.detach().to(torch.float64).pow(2).sum().item())
+            head_sq = float(S[:rank_k_used].to(torch.float64).pow(2).sum().item())
+            top_share = (head_sq / w_frob_sq) if w_frob_sq > 0.0 else 0.0
         post_norm = float(
             proj.detach().to(torch.float64).pow(2).sum().sqrt().item()
         )

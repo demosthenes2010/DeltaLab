@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Movement Is Not Improvement: Label-Free Signals Detect That a Model Changed, Not Whether It Got Better"
 message: "If you use this work, please cite the paper and this evidence repository."
 type: dataset
-version: 2.0.0
-date-released: 2026-08-19
+version: 2.1.0
+date-released: 2026-12-14
 repository-code: "https://github.com/demosthenes2010/DeltaLab"
 url: "https://github.com/demosthenes2010/DeltaLab"
 license: CC-BY-4.0

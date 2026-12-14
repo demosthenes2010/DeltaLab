@@ -7,6 +7,7 @@ the run MUST error rather than silently emitting a legacy-grade receipt.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
@@ -113,13 +114,25 @@ def validate_receipt(data: dict) -> Tuple[bool, List[str]]:
     elif not (0.0 <= float(score) <= 1.0):
         errors.append(f"score must be in [0.0, 1.0], got {score}")
 
-    # 3. SHA-256 fields: 64 hex characters
-    for sha_field in ("prompt_text_sha256_full", "raw_response_sha256_full"):
+    # 3. SHA-256 fields: 64 hex characters AND content digest verification
+    for sha_field, text_field in (
+        ("prompt_text_sha256_full", "raw_prompt_text"),
+        ("raw_response_sha256_full", "raw_response_text"),
+    ):
         val = data.get(sha_field, "")
         if not isinstance(val, str) or not _SHA256_PATTERN.match(val):
             errors.append(
                 f"{sha_field} must be a 64-character hex SHA-256 digest"
             )
+        else:
+            raw_text = data.get(text_field)
+            if isinstance(raw_text, str):
+                computed = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+                if computed != val.lower():
+                    errors.append(
+                        f"{sha_field} does not match sha256({text_field}): "
+                        f"claimed {val}, computed {computed}"
+                    )
 
     # Optional scorer_config_hash, if present, must also be valid SHA-256
     cfg_hash = data.get("scorer_config_hash")

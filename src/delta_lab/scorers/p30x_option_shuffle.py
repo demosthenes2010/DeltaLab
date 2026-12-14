@@ -225,6 +225,50 @@ def _resolve_baseline_seed(seeds: List[int]) -> Optional[int]:
     return 0 if 0 in seeds else min(seeds)
 
 
+def _decode_predicted_content(row: Dict[str, Any]) -> Any:
+    """Map a row's predicted position letter back to the original option key/content.
+
+    Under option shuffling, ``predicted_choice`` is a *position* letter (e.g.
+    ``"C"``) in the permuted prompt. Comparing raw position letters across
+    permutations conflates content-consistent predictions with position flips.
+    We recover the underlying option identity using (in order of preference):
+      1. explicit ``predicted_choice_original`` / ``decoded_choice`` if present;
+      2. ``expected_map`` (``{original_key: new_position_letter}``) inverted;
+      3. ``order`` (permuted list of original keys by position index);
+      4. ``options_by_position`` (maps position letter to option text);
+      5. raw ``predicted_choice`` fallback when no permutation mapping is present.
+    """
+    for explicit in ("predicted_choice_original", "decoded_choice"):
+        if row.get(explicit) is not None:
+            return row.get(explicit)
+
+    pred = row.get("predicted_choice")
+    if pred is None:
+        return None
+
+    exp_map = row.get("expected_map")
+    if isinstance(exp_map, dict) and exp_map:
+        inv = {str(pos): orig for orig, pos in exp_map.items()}
+        if str(pred) in inv:
+            return inv[str(pred)]
+
+    order = row.get("order")
+    if isinstance(order, (list, tuple)) and order:
+        inv_order = {
+            _POSITION_LETTERS[i]: orig
+            for i, orig in enumerate(order)
+            if i < len(_POSITION_LETTERS)
+        }
+        if str(pred) in inv_order:
+            return inv_order[str(pred)]
+
+    opts_by_pos = row.get("options_by_position")
+    if isinstance(opts_by_pos, dict) and pred in opts_by_pos:
+        return opts_by_pos[pred]
+
+    return pred
+
+
 def summarize_shuffle(
     orig_results: Sequence[Dict[str, Any]],
     shuffled_results: Sequence[Dict[str, Any]],
@@ -276,12 +320,12 @@ def summarize_shuffle(
     """
     rows: List[Dict[str, Any]] = list(orig_results) + list(shuffled_results)
 
-    # ----- prediction_change_rate (per prompt+model, did pred move vs baseline) -----
+    # ----- prediction_change_rate (per prompt+model, did decoded option content move vs baseline) -----
     by_key: Dict[Any, Dict[int, Any]] = {}
     margins: Dict[Any, List[float]] = {}
     for r in rows:
         key = (r.get("prompt_id"), r.get("model_id"))
-        by_key.setdefault(key, {})[int(r["perm_seed"])] = r.get("predicted_choice")
+        by_key.setdefault(key, {})[int(r["perm_seed"])] = _decode_predicted_content(r)
         margins.setdefault(key, []).append(float(r.get("top_margin", 0.0)))
 
     pred_changed = 0

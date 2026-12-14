@@ -21,6 +21,7 @@ from typing import Any, Dict, Tuple
 
 try:
     from scipy.stats import beta as _beta_dist
+    from scipy.stats import binomtest as _binomtest
     from scipy.stats import chi2 as _chi2_dist
     from scipy.stats import norm as _norm_dist
     _HAS_SCIPY = True
@@ -158,7 +159,7 @@ def mcnemar_test(
     c: int,
     d: int,
 ) -> Dict[str, Any]:
-    """McNemar's test for paired binary outcomes (no continuity correction).
+    """McNemar's exact test for paired binary outcomes.
 
     Used to test whether a candidate model differs significantly from a
     base/control on the same prompt set.
@@ -179,18 +180,15 @@ def mcnemar_test(
     dict with keys:
         b, c           -- discordant cell counts
         chi2           -- McNemar chi2 statistic: (b - c)^2 / (b + c)
-        p_value        -- from chi2(df=1); None if scipy unavailable
-        significant_0.05 -- p_value < 0.05 (None if p_value is None)
-        significant_0.10 -- p_value < 0.10 (None if p_value is None)
+        p_value        -- exact two-sided binomial on the discordant pairs
+        significant_0.05 -- p_value < 0.05
+        significant_0.10 -- p_value < 0.10
         direction      -- "candidate_better" | "other_better" | "tied"
 
     Notes
     -----
-    This uses the *uncorrected* McNemar statistic ``(b - c)^2 / (b + c)``,
-    without the Yates continuity correction. The uncorrected form is
-    standard for sample sizes typical in LLM evaluation (n > 20 discordant
-    pairs). If you need the corrected form, apply ``(|b-c| - 1)^2 / (b+c)``
-    externally.
+    ``chi2`` is the uncorrected statistic ``(b - c)^2 / (b + c)`` and is
+    reported for reference only. v2.0.0 derived ``p_value`` from it.
     """
     discordant = b + c
 
@@ -207,14 +205,15 @@ def mcnemar_test(
 
     chi2 = float((b - c) ** 2) / float(discordant)
 
+    k = min(b, c)
     if _HAS_SCIPY:
-        p_value = float(_chi2_dist.sf(chi2, df=1))
-        sig_05 = p_value < 0.05
-        sig_10 = p_value < 0.10
+        p_value = float(_binomtest(k, discordant, 0.5, alternative="two-sided").pvalue)
     else:
-        p_value = None
-        sig_05 = None
-        sig_10 = None
+        # Exact two-sided binomial p-value for symmetric p=0.5 without scipy.
+        tail = sum(math.comb(discordant, i) for i in range(0, k + 1))
+        p_value = min(1.0, 2.0 * tail / (2 ** discordant))
+    sig_05 = p_value < 0.05
+    sig_10 = p_value < 0.10
 
     if b > c:
         direction = "candidate_better"

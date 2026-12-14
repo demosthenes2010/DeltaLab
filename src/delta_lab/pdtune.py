@@ -832,7 +832,13 @@ class PDLoRATrainer:
         for qual, lora in self._lora_modules.items():
             base_name = _lora_param_to_base_tensor_name(qual)
             budget = self._drift_budget.get(base_name)
-            if budget is None or budget <= 0.0:
+            if budget is None:
+                continue
+            if budget <= 0.0:
+                if lora.lora_A.grad is not None:
+                    lora.lora_A.grad.zero_()
+                if lora.lora_B.grad is not None:
+                    lora.lora_B.grad.zero_()
                 continue
             if lora.lora_A.grad is None or lora.lora_B.grad is None:
                 continue

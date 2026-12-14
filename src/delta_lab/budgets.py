@@ -163,7 +163,12 @@ def apply_tensorwise_budget(
         gamma = get_tensor_budget_multiplier(name, tensor_class_multipliers)
         budget_t = gamma * beta_rel * base_norm
 
-        if raw_norm <= budget_t or budget_t <= 0:
+        if budget_t <= 0.0:
+            applied[name] = torch.zeros_like(d)
+            per_tensor_applied[name] = 0.0
+            per_tensor_shrinkage[name] = 0.0
+            per_tensor_clipped[name] = raw_norm > 0.0
+        elif raw_norm <= budget_t:
             applied[name] = d
             per_tensor_applied[name] = raw_norm
             per_tensor_shrinkage[name] = 1.0

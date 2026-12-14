@@ -10,6 +10,7 @@ No third-party packages required.
 """
 
 import os
+import py_compile
 import subprocess
 import sys
 
@@ -28,9 +29,33 @@ CHECKS = [
      "verify_section5_4_scorer_incident.py"),
     ("Appendix C           retention observation across four model families",
      "verify_appendixC_cross_family.py"),
-    ("Section 5.5          cross-channel nulls + gold-oracle controls",
+    ("Section 5.5          cross-channel nulls (recorded constants disclosed)",
      "verify_section5_5_channels.py"),
+    ("Errata v2.1 s.2      TruthfulQA with balanced answer positions",
+     "verify_errata_tqa_position.py"),
 ]
+
+
+def _check_src_py_compile():
+    """Compile every Python file under ../src so syntax errors cannot ship."""
+    src_root = os.path.abspath(os.path.join(HERE, os.pardir, "src"))
+    if not os.path.isdir(src_root):
+        return (1, "src/ directory missing")
+    errors = []
+    count = 0
+    for dirpath, _dirs, files in os.walk(src_root):
+        for fname in sorted(files):
+            if not fname.endswith(".py"):
+                continue
+            fpath = os.path.join(dirpath, fname)
+            count += 1
+            try:
+                py_compile.compile(fpath, doraise=True)
+            except py_compile.PyCompileError as exc:
+                errors.append(str(exc))
+    if errors:
+        return (1, "RESULT: FAIL -- %d/%d src files failed py_compile (%s)" % (len(errors), count, errors[0]))
+    return (0, "RESULT: PASS -- %d src/**/*.py files compiled cleanly" % count)
 
 
 def main():
@@ -48,6 +73,9 @@ def main():
             if line.startswith("RESULT:"):
                 tail = line
         results.append((label, script, proc.returncode, tail))
+
+    rc_py, tail_py = _check_src_py_compile()
+    results.append(("Source syntax gate   py_compile over src/**/*.py", "py_compile", rc_py, tail_py))
 
     width = max(len(r[0]) for r in results)
     print()
@@ -70,8 +98,9 @@ def main():
     print("All %d checks passed." % len(results))
     print()
     print("Each check compares the paper against the record behind it and fails on")
-    print("mismatch. Two rebuild their number from per-prompt data (Figure 2, and the")
-    print("Section 5.4 McNemar test); the rest validate against the analysis record.")
+    print("mismatch. Three rebuild their number from per-prompt data (Figure 2, the")
+    print("Section 5.4 McNemar test and the errata's TruthfulQA run); the rest")
+    print("validate against the analysis record.")
     print("See ../CLAIMS_TO_EVIDENCE.md for the tier on every individual claim,")
     print("including the ones this extract does not cover.")
     print()

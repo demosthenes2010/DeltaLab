@@ -6,8 +6,9 @@ headline summaries from exfiltrated JSONL receipts, updates the P30X v4 impact
 matrix, writes compact cell reports, and fails non-zero if required artifacts
 are missing or receipt-to-summary consistency breaks.
 """
-import os
 from __future__ import annotations
+
+import os
 
 import csv
 import hashlib

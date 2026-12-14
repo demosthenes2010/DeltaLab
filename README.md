@@ -2,7 +2,10 @@
 
 **Label-free internal signals detect that a model changed, not whether it got better.**
 
-Charles Hisey · Delta Lab Research Program · August 2026
+Charles Hisey · Delta Lab Research Program · August 2026 (v2.1 errata, December 2026)
+
+> **Read with [`ERRATA_v2_1.md`](ERRATA_v2_1.md).** The main conclusion is unchanged. v2.1 withdraws one control,
+> reports the TruthfulQA result with balanced answer positions, and fixes code defects found after release.
 
 This repository is the evidence behind the paper of that name. It contains the paper,
 the per-prompt evidence records ("receipts") behind every headline number, the
@@ -38,7 +41,7 @@ Requires Python 3 with no third-party packages for the verification scripts
 
 ```bash
 cd verify
-python run_all.py          # runs all seven checks and summarizes
+python run_all.py          # runs all eight checks, compiles src/, and summarizes
 ```
 
 Or one at a time:
@@ -51,14 +54,16 @@ python verify_figure3_retention_paradox.py     # Figure 3 / Section 5.3
 python verify_section5_4_scorer_incident.py    # Section 5.4
 python verify_appendixC_cross_family.py        # Appendix C
 python verify_section5_5_channels.py           # Section 5.5
+python verify_errata_tqa_position.py           # Errata v2.1, Section 2
 ```
 
 Each script reads only the records in `data/`, compares them against the numbers
 printed in the paper, and exits non-zero on any mismatch.
 
-**What "verified" means here, precisely.** Two of these checks rebuild a published
-number from *per-prompt* records: Figure 2 from 1,600 individual model answers, and the
-Section 5.4 McNemar test from 200 per-item outcomes. The rest compare the paper against
+**What "verified" means here, precisely.** Three of these checks rebuild a published
+number from *per-prompt* records: Figure 2 from 1,600 individual model answers, the
+Section 5.4 McNemar test from 200 per-item outcomes, and the errata's TruthfulQA
+re-measurement from 817 items. The rest compare the paper against
 the analysis record that produced it -- which catches misreporting, but does not
 re-derive an AUC from model activations, since those runs needed GPUs and the release
 ships the resulting records rather than the activations. `CLAIMS_TO_EVIDENCE.md` assigns
@@ -91,6 +96,7 @@ data/           per-prompt evidence records behind the published numbers
   retention_frontier/               Figure 3, Section 5.3, Appendix C (four families)
   route_certification/              Section 5.2 certification
   scorer_incident/                  Section 5.4
+  truthfulqa_position_remeasure/    Errata v2.1, Section 2 (817 per-item predictions)
   code_generation_direction/        Section 5.5 code channel
   freeform_truthfulness_direction/  Section 5.5 free-form channel
   eval_rails/                       the evaluation prompts themselves

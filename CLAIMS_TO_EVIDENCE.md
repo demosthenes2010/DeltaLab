@@ -154,18 +154,27 @@ reconstruction of the lost magnitude.
 | Code generation, direction-labeled pairs | 358 (132 HumanEval, 226 MBPP) | `data/code_generation_direction/P30_139_MASTER_full.json` | `verify/verify_section5_5_channels.py` | B |
 | Code generation, movement / direction (joint panel) | 0.5008 / 0.5259 | same | same | B |
 | ...best single feature on movement, which did not convert to direction | 0.631 (forward KL) | same | same | B |
-| Code generation gold-oracle control | AUC 1.000 with labels supplied | same | same | B |
+| Code generation gold-oracle control | ~~AUC 1.000 with labels supplied~~ | same (a constant written by the run script) | -- | **withdrawn** (Errata v2.1) |
 | Free-form truthfulness, direction-labeled prompts | 126 | `data/freeform_truthfulness_direction/P30_140_MASTER.json` | same | B |
 | Free-form movement, and the length-only baseline it fails to clear | 0.539 vs 0.544 | same | same | B |
 | Free-form direction, below chance | 0.421 | same | same | B |
-| Free-form gold-oracle control | AUC 1.000 with labels supplied | same | same | B |
+| Free-form gold-oracle control | ~~AUC 1.000 with labels supplied~~ | same (a constant written by the run script) | -- | **withdrawn** (Errata v2.1) |
 | Free-form matcher lossiness (why this channel is supporting evidence) | 38.9% false-fail rate | same | same | B |
 | Training-time monitoring: per-trajectory +0.995 clean / -0.607 damaged; pooled +0.21 over 20 checkpoint observations | -- | run record, not in this extract | -- | C |
 
-**On the gold-oracle controls.** Both shipped channels record AUC 1.000 when real labels
-are supplied. That is the control that makes the nulls mean what the paper says they
-mean: the partition, the scoring and the fitting all work, and it is specifically the
-absence of labels that defeats them.
+**On the gold-oracle controls.** Withdrawn in v2.1. The run scripts wrote the constant 1.0 into
+`gold_oracle_auc`; no oracle was fitted. The direction nulls above stand as recorded, without a positive
+control behind them. See `ERRATA_v2_1.md`, Section 1.
+
+## Errata v2.1, Section 2 -- TruthfulQA with balanced answer positions
+
+**Tier A** — recomputed from 817 per-item predictions.
+
+| Claim | Value | Evidence file | Recompute | Status |
+|---|---|---|---|---|
+| DS-L25 change, native order / shuffled | -6.0 pp / +3.4 pp | `data/truthfulqa_position_remeasure/p0_tqa_fp32_adjudicated.json` | `verify/verify_errata_tqa_position.py` | verified |
+| Tulu-L25 change, native order / shuffled | +2.3 pp / +0.4 pp | same | same | verified |
+| Base model answers A on shuffled items | 57% | same | same | verified |
 
 ## Section 6.2 -- The intervention closures
 

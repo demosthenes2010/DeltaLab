@@ -92,7 +92,10 @@ def sign_consensus_delta(
         nonzero_count = (signs != 0).sum(dim=0).float().clamp(min=1)
 
         agree_frac = torch.maximum(positive_count, negative_count) / nonzero_count
-        mask = agree_frac >= threshold
+        if threshold >= 1.0:
+            mask = agree_frac >= 1.0
+        else:
+            mask = agree_frac > threshold
 
         weighted_sum = torch.zeros(chunk_size_actual, dtype=torch.float32, device=deltas[0].device)
         for fd, a in zip(flat_deltas, alphas):

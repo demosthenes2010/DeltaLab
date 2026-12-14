@@ -7,10 +7,11 @@ The auditor checks that:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .route_card import VALID_GATES, validate_route_card
 from .schema import validate_receipt
@@ -28,6 +29,7 @@ class AuditResult:
     route_card_valid: bool = True
     route_card_errors: List[str] = field(default_factory=list)
     missing_evidence: List[str] = field(default_factory=list)
+    hash_mismatches: List[str] = field(default_factory=list)
     invalid_receipts: List[Tuple[str, List[str]]] = field(default_factory=list)
     invalid_gates: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
@@ -40,6 +42,7 @@ class AuditResult:
         self.passed = (
             self.route_card_valid
             and not self.missing_evidence
+            and not self.hash_mismatches
             and not self.invalid_receipts
             and not self.invalid_gates
         )
@@ -49,23 +52,47 @@ class AuditResult:
 # Evidence path extraction
 # ---------------------------------------------------------------------------
 
-def _extract_evidence_paths(card: dict) -> List[str]:
-    """Extract all evidence_path values from a route card dict."""
-    paths: List[str] = []
+_SHA256_KEYS = ("evidence_sha256", "file_sha256", "sha256_full", "sha256")
+
+
+def _sha256_file(path: str) -> str:
+    """Compute hex SHA-256 digest of a file in streaming chunks."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _extract_evidence_entries(card: dict) -> List[Tuple[str, Optional[str]]]:
+    """Extract all (evidence_path, optional_expected_sha256) pairs from a route card."""
+    entries: List[Tuple[str, Optional[str]]] = []
 
     def _walk(obj: Any) -> None:
         if isinstance(obj, dict):
+            ep = obj.get("evidence_path")
+            if isinstance(ep, str) and ep:
+                expected_sha: Optional[str] = None
+                for k in _SHA256_KEYS:
+                    v = obj.get(k)
+                    if isinstance(v, str) and v.strip():
+                        expected_sha = v.strip().lower()
+                        break
+                entries.append((ep, expected_sha))
             for key, val in obj.items():
-                if key == "evidence_path" and isinstance(val, str) and val:
-                    paths.append(val)
-                else:
+                if key != "evidence_path":
                     _walk(val)
         elif isinstance(obj, list):
             for item in obj:
                 _walk(item)
 
     _walk(card)
-    return paths
+    return entries
+
+
+def _extract_evidence_paths(card: dict) -> List[str]:
+    """Extract all evidence_path values from a route card dict."""
+    return [ep for ep, _sha in _extract_evidence_entries(card)]
 
 
 def _extract_gate_verdicts(card: dict) -> List[Tuple[str, str]]:
@@ -148,17 +175,19 @@ def audit_route_card(
     if not evidence_dir:
         evidence_dir = os.path.dirname(os.path.abspath(card_path))
 
-    # Check evidence paths exist
-    evidence_paths = _extract_evidence_paths(card_data)
-    for ep in evidence_paths:
-        # Try as absolute path first, then relative to evidence_dir
-        if os.path.isabs(ep):
-            if not os.path.exists(ep):
-                result.missing_evidence.append(ep)
-        else:
-            full_path = os.path.join(evidence_dir, ep)
-            if not os.path.exists(full_path):
-                result.missing_evidence.append(ep)
+    # Check evidence paths exist and verify SHA-256 digests when provided
+    evidence_entries = _extract_evidence_entries(card_data)
+    for ep, expected_sha in evidence_entries:
+        resolved = ep if os.path.isabs(ep) else os.path.join(evidence_dir, ep)
+        if not os.path.exists(resolved):
+            result.missing_evidence.append(ep)
+            continue
+        if expected_sha is not None and os.path.isfile(resolved):
+            actual_sha = _sha256_file(resolved)
+            if actual_sha != expected_sha:
+                result.hash_mismatches.append(
+                    f"{ep}: claimed sha256 {expected_sha}, computed {actual_sha}"
+                )
 
     # Validate DIP gate labels
     gate_items = _extract_gate_verdicts(card_data)
@@ -213,6 +242,7 @@ def certify_route_card(
         "route_card_valid": audit.route_card_valid,
         "route_card_errors": audit.route_card_errors,
         "missing_evidence": audit.missing_evidence,
+        "hash_mismatches": audit.hash_mismatches,
         "invalid_gates": audit.invalid_gates,
     }
 

@@ -143,8 +143,8 @@ def resolve_choice_token_ids(
     Variants checked for each choice ``C``:
     - ``"C"`` (bare uppercase)
     - ``" C"`` (space-prefixed uppercase)
-    - ``"c"`` (bare lowercase)
-    - ``" c"`` (space-prefixed lowercase)
+
+    Lowercase variants are excluded: ``"a"`` is also an English article.
 
     Only keeps variants that tokenize to exactly ONE token (multi-token
     variants are discarded).  Returns a dict mapping each uppercase
@@ -169,8 +169,6 @@ def resolve_choice_token_ids(
         variants = [
             letter,           # "A"
             f" {letter}",     # " A"
-            letter.lower(),   # "a"
-            f" {letter.lower()}",  # " a"
         ]
 
         token_ids: List[int] = []
@@ -258,8 +256,8 @@ def score_mcq_logprob(
     else:
         input_text = prompt
 
-    # Tokenize prompt only (NOT the answer)
-    inputs = tokenizer(input_text, return_tensors="pt")
+    # Tokenize prompt only (NOT the answer; avoid double-BOS after chat template)
+    inputs = tokenizer(input_text, return_tensors="pt", add_special_tokens=False)
 
     # Move to device
     if device is None:
@@ -297,11 +295,9 @@ def score_mcq_logprob(
         if not token_ids:
             choice_logprobs[letter] = float("-inf")
             continue
-        # Take MAX logprob across all variants for this choice
-        variant_logprobs = [
-            float(log_probs[tid].cpu()) for tid in token_ids
-        ]
-        choice_logprobs[letter] = max(variant_logprobs)
+        # Aggregate probability mass across deduplicated variants via logsumexp
+        variant_logprobs = torch.stack([log_probs[tid] for tid in token_ids])
+        choice_logprobs[letter] = float(torch.logsumexp(variant_logprobs, dim=0).cpu())
 
     # Predict: choice with highest logprob
     if choice_logprobs:
